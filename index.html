@@ -48,6 +48,9 @@
   .node .ico{opacity:0;transition:opacity .3s}
   .node.found .ico{opacity:1}
   .node.pop .ring{animation:pop .6s}
+  .node.locked{opacity:.55}
+  .node.locked .ring{stroke-dasharray:3 3}
+  .edge.dim{opacity:.35}
   @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
   .node .ring{transform-box:fill-box;transform-origin:center}
   .cls .ring{stroke:var(--sun)}
@@ -111,10 +114,10 @@
 </header>
 
 <div id="stage">
-  <svg id="map" viewBox="0 0 400 640" role="group" aria-label="A map of the burrow. Tap a node to send the bug there.">
+  <svg id="map" viewBox="0 0 400 720" role="group" aria-label="A map of the burrow. Tap a node to send the bug there.">
     <g id="edges"></g>
     <g id="nodes"></g>
-    <g id="bug" transform="translate(200,320)" aria-label="The dabug. Tap it for a quip." role="button" tabindex="0">
+    <g id="bug" transform="translate(200,360)" aria-label="The dabug. Tap it for a quip." role="button" tabindex="0">
       <g class="body">
         <g class="legs legsL"><line x1="-6" y1="-2" x2="-17" y2="-9"/><line x1="-7" y1="3" x2="-19" y2="4"/><line x1="-6" y1="8" x2="-16" y2="15"/></g>
         <g class="legs legsR"><line x1="6" y1="-2" x2="17" y2="-9"/><line x1="7" y1="3" x2="19" y2="4"/><line x1="6" y1="8" x2="16" y2="15"/></g>
@@ -155,7 +158,7 @@
 (function(){
   var NS='http://www.w3.org/2000/svg';
   var REDUCED=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var ROOT={id:'root',label:'dabug',emo:'🐞',x:200,y:320,desc:'Home burrow. Tap anything to send the bug off exploring.'};
+  var ROOT={id:'root',label:'dabug',emo:'🐞',x:200,y:360,desc:'Home burrow. Tap anything to send the bug off exploring.'};
   var CLASSES=[
     {id:'everyday',label:'Everyday',emo:'🌤️',ang:-135,rad:128,fan:60,r:92},
     {id:'games',label:'Games',emo:'🎮',ang:-45,rad:128,fan:100,r:98},
@@ -172,8 +175,8 @@
     ['games','TraceLine!','img/icons/trace.png','https://apps.apple.com/app/id6791542922','iPhone game','One line, one finger. Do not lift, do not cross. Fill the board before the clock runs out.'],
     ['games','Monkey Madness','img/icons/monkey.png','https://apps.apple.com/app/id6791465306','iPhone game','A colourful arcade dodge game for kids and the grown-ups playing next to them.'],
     ['games','Loam!','img/icons/loam.png','https://loam.dabug.org/','Browser game','A crafting game where every recipe carries a source you can open, and the game tells you which of its answers are science and which are stories.'],
-    ['games','Loam Attack','img/icons/loamattack.svg','https://loam.dabug.org/prototype/battle.html','Browser prototype','The Loam! elements fight the moment they land. Hold and drag to pour them onto the board, in sudden death or team battles, and the last one standing wins.'],
-    ['games','Loam Tube','img/icons/loamtube.svg','https://loam.dabug.org/prototype/tube.html','Browser prototype','A test tube and a microscope slide. Pour things in, heat or chill the tube, draw a drop and look, and watch what Loam\'s own recipes say happens.'],
+    ['games','Loam Attack','img/icons/loamattack.svg','https://loam.dabug.org/prototype/battle.html','Level 2 · Browser prototype','The Loam! elements fight the moment they land. Hold and drag to pour them onto the board, in sudden death or team battles, and the last one standing wins.',null,'Loam!'],
+    ['games','Loam Tube','img/icons/loamtube.svg','https://loam.dabug.org/prototype/tube.html','Level 2 · Browser prototype','A test tube and a microscope slide. Pour things in, heat or chill the tube, draw a drop and look, and watch what Loam\'s own recipes say happens.',null,'Loam!'],
     ['research','Record Atlas',null,'https://recordatlas.org','Research tool','Every place your people came from, and who holds the paper. A map of where genealogical records actually are, searchable by every name a place has had.','🗺️'],
     ['research','Flags Atlas','img/icons/flags.png','https://recordatlas.org/flags/','Research tool','Every country in the atlas, with the flags that flew over it through the centuries. Search by name, region, crown or empire to see who ruled where.'],
     ['research','Awake','img/icons/awake.svg','https://awake.dabug.org/','Browser planner','Find a time that works for people in different places. Type the places and see them on a satellite map with the sun’s shadow, each person’s day side by side, and the best hours to meet, in each person’s own language, with a calendar file to send.'],
@@ -192,20 +195,28 @@
   addNode(ROOT);
   CLASSES.forEach(function(c){
     var a=c.ang*Math.PI/180;
-    c.x=ROOT.x+c.rad*Math.cos(a)*0.95; c.y=ROOT.y+c.rad*Math.sin(a)*1.55;
+    c.x=ROOT.x+c.rad*Math.cos(a)*0.95; c.y=ROOT.y+c.rad*Math.sin(a)*1.9;
     c.cls=true; c.desc=null; addNode(c); parent[c.id]='root'; kids.root.push(c.id); kids[c.id]=[];
   });
   var perClass={};
   LEAVES.forEach(function(l){(perClass[l[0]]=perClass[l[0]]||[]).push(l)});
   CLASSES.forEach(function(c){
-    var arr=perClass[c.id],n=arr.length;
+    var all=perClass[c.id],arr=all.filter(function(l){return !l[7]}),n=arr.length,byLabel={};
     arr.forEach(function(l,i){
       var t=n===1?0:(i/(n-1)-0.5)*2; var ang=(c.ang+t*c.fan/1)*Math.PI/180;
       var r=c.r-(n>5&&i%2?22:0);
       var node={id:c.id+':'+i,label:l[1],icon:l[2],href:l[3],meta:l[4],desc:l[5],emo:l[6],cat:c.id,
         x:c.x+r*Math.cos(ang),y:c.y+r*Math.sin(ang)};
-      node.x=Math.max(38,Math.min(362,node.x)); node.y=Math.max(30,Math.min(610,node.y));
-      addNode(node); parent[node.id]=c.id; kids[c.id].push(node.id);
+      node.x=Math.max(38,Math.min(362,node.x)); node.y=Math.max(30,Math.min(690,node.y));
+      addNode(node); parent[node.id]=c.id; kids[c.id].push(node.id); kids[node.id]=[]; byLabel[l[1]]=node;
+    });
+    var seen={};
+    all.filter(function(l){return l[7]}).forEach(function(l,i){
+      var p=byLabel[l[7]]; seen[p.id]=(seen[p.id]||0);
+      var angs=[65,115,90],ang=angs[seen[p.id]++]*Math.PI/180;
+      var node={id:p.id+'.'+i,label:l[1],icon:l[2],href:l[3],meta:l[4],desc:l[5],emo:l[6],cat:c.id,
+        x:p.x+64*Math.cos(ang),y:p.y+64*Math.sin(ang)};
+      addNode(node); parent[node.id]=p.id; kids[p.id].push(node.id); kids[node.id]=[];
     });
   });
   var leafIds=order.filter(function(id){return nodes[id].href});
@@ -244,13 +255,16 @@
     g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goTo(id)}});
   });
 
+  function classLeaves(cid){return leafIds.filter(function(id){return nodes[id].cat===cid})}
+  function lockedNode(id){var p=parent[id];return !!(p&&nodes[p].href&&!found[p])}
   function refresh(){
     var c=0;
-    leafIds.forEach(function(id){ if(found[id]){c++;nodeEls[id].classList.add('found');edgeEls[id].classList.add('lit');var p=parent[id];nodeEls[p].classList.add('found');edgeEls[p].classList.add('lit')} else {nodeEls[id].classList.remove('found');edgeEls[id].classList.remove('lit')}});
-    CLASSES.forEach(function(cl){ if(!kids[cl.id].some(function(k){return found[k]})){nodeEls[cl.id].classList.remove('found');edgeEls[cl.id].classList.remove('lit')} });
+    order.forEach(function(id){ if(id==='root')return; nodeEls[id].classList.remove('found'); edgeEls[id].classList.remove('lit') });
+    leafIds.forEach(function(id){ if(found[id]){c++;var x=id;while(x&&x!=='root'){nodeEls[x].classList.add('found');edgeEls[x].classList.add('lit');x=parent[x]}} });
+    leafIds.forEach(function(id){ var lk=lockedNode(id); if(parent[id]&&nodes[parent[id]].href){ nodeEls[id].classList.toggle('locked',lk); edgeEls[id].classList.toggle('dim',lk); nodeEls[id].querySelector('.q').textContent=lk?'🔒':'?' } });
     document.getElementById('count').textContent=c;
     var bd=document.getElementById('badges');bd.innerHTML='';
-    CLASSES.forEach(function(cl){ if(kids[cl.id].every(function(k){return found[k]})){var s=document.createElement('span');s.className='badge';s.textContent=cl.emo+' '+cl.label+' master';bd.appendChild(s)} });
+    CLASSES.forEach(function(cl){ if(classLeaves(cl.id).every(function(k){return found[k]})){var s=document.createElement('span');s.className='badge';s.textContent=cl.emo+' '+cl.label+' master';bd.appendChild(s)} });
     if(c===leafIds.length){var s=document.createElement('span');s.className='badge';s.textContent='🏆 Chief Debugger';bd.appendChild(s)}
     return c;
   }
@@ -284,6 +298,7 @@
   }
   function goTo(id){
     hideCard(); clearTimeout(idleT);
+    if(nodes[id].href&&lockedNode(id)){say('Locked! Find '+nodes[parent[id]].label+' first.');id=parent[id]}
     if(moving){queue=id;return}
     var ids=pathTo(at,id);
     if(ids.length<2){arrive(id);return}
@@ -298,6 +313,7 @@
       var c=refresh(); var after=document.querySelectorAll('.badge').length;
       if(after>before){say(after>before&&c===leafIds.length?'You found them all! Chief Debugger!':'Badge unlocked!');confetti(c===leafIds.length?60:24)}
       else if(first)say('Found '+n.label+'!');
+      if(first&&kids[id]&&kids[id].length){say('Level 2 unlocked: '+n.label+' has more inside!');kids[id].forEach(function(k){nodeEls[k].classList.add('pop');setTimeout(function(){nodeEls[k].classList.remove('pop')},700);sparkle(nodes[k].x,nodes[k].y)});confetti(14)}
       showCard(n);
     }else if(n.cls){
       var left=kids[id].filter(function(k){return !found[k]}).length;
@@ -336,7 +352,7 @@
 
   /* ---- controls ---- */
   document.getElementById('sniff').addEventListener('click',function(){
-    var left=leafIds.filter(function(id){return !found[id]});
+    var left=leafIds.filter(function(id){return !found[id]&&!lockedNode(id)});
     if(!left.length){say('Nothing left to sniff. You win!');confetti(30);return}
     var best=left.sort(function(a,b){return Math.hypot(nodes[a].x-pos.x,nodes[a].y-pos.y)-Math.hypot(nodes[b].x-pos.x,nodes[b].y-pos.y)})[0];
     say('Sniff sniff… this way!'); goTo(best);
@@ -351,7 +367,7 @@
     clearTimeout(idleT); if(REDUCED)return;
     idleT=setTimeout(function(){
       if(moving||card.classList.contains('open'))return scheduleIdle();
-      var c=nodes[at].cls?kids[at]:(at==='root'?kids.root:[parent[at]]);
+      var c=nodes[at].cls?kids[at]:(at==='root'?kids.root:[parent[at]].concat((kids[at]||[]).filter(function(k){return !lockedNode(k)})));
       var next=c[Math.floor(Math.random()*c.length)]; if(next)walk(pathTo(at,next),function(){scheduleIdle()});
     },7000);
   }
@@ -362,7 +378,7 @@
     var g=document.createElement('div');g.className='group';
     g.innerHTML='<h3></h3><ul class="list"></ul>';g.querySelector('h3').textContent=cl.emo+' '+cl.label;
     var ul=g.querySelector('ul');
-    kids[cl.id].forEach(function(id){var n=nodes[id],li=document.createElement('li'),a=document.createElement('a');a.href=n.href;a.rel='noopener';
+    leafIds.filter(function(id){return nodes[id].cat===cl.id}).forEach(function(id){var n=nodes[id],li=document.createElement('li'),a=document.createElement('a');a.href=n.href;a.rel='noopener';
       var ic=n.icon?'<img alt="" loading="lazy">':'<div class="em"></div>';
       a.innerHTML=ic+'<div><b></b><span></span></div>';
       if(n.icon)a.querySelector('img').src=n.icon;else a.querySelector('.em').textContent=n.emo;
