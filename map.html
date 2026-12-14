@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dabug: a bug, a burrow, and all my apps</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4156851882993001" crossorigin="anonymous"></script>
+<meta name="description" content="Help the dabug find every app, game and research tool hiding in the burrow. Games, everyday apps, research tools and more by David Defranceski.">
+<link rel="canonical" href="https://dabug.org/map.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14201a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="dabug: a bug, a burrow, and all my apps">
+<meta property="og:description" content="Help the bug find every app hiding in the burrow.">
+<meta property="og:url" content="https://dabug.org/map.html">
+<style>
+  :root{--bg:#14201a;--bg2:#1b2c23;--ink:#eef6ef;--mut:#9db3a4;--line:#2f4a3a;--leaf:#7ad65a;--sun:#ffd166;--pink:#ff7aa2;--card:#20362a}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:radial-gradient(1200px 800px at 50% 0,#21382b 0,var(--bg) 60%);color:var(--ink);
+       font:16px/1.5 ui-rounded,"Nunito","Trebuchet MS",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+  a{color:var(--sun)}
+  header{text-align:center;padding:calc(env(safe-area-inset-top) + 18px) 16px 0}
+  h1{margin:0;font-size:clamp(2.4rem,9vw,3.6rem);letter-spacing:-.02em;line-height:1}
+  h1 b{color:var(--leaf)}
+  .tag{margin:6px 0 0;color:var(--mut)}
+  .hud{display:flex;gap:8px;justify-content:center;align-items:center;margin:10px 0 2px}
+  .pill{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700}
+  .pill span{color:var(--sun)}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--leaf);color:#0e2a1a;border:0;border-radius:999px;padding:9px 18px;font-weight:800;box-shadow:0 3px 0 #3f8f2a}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #3f8f2a}
+  .btn.ghost{padding:9px 14px;background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+  #say{min-height:1.5em;margin-bottom:0;text-align:center;color:var(--sun);font-weight:700;margin:2px 0 0}
+  #stage{max-width:560px;margin:0 auto;padding:0 6px}
+  svg#map{width:100%;height:auto;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .edge{stroke:var(--line);stroke-width:2;stroke-dasharray:4 6;fill:none}
+  .edge.lit{stroke:var(--leaf);stroke-dasharray:none;stroke-width:2.5}
+  .node{cursor:pointer;outline:none}
+  .node .ring{fill:var(--bg2);stroke:var(--line);stroke-width:2.5;transition:stroke .2s,fill .2s}
+  .node.found .ring{stroke:var(--leaf);fill:var(--card)}
+  .node:focus-visible .ring,.node:hover .ring{stroke:var(--sun)}
+  .node .q{fill:var(--mut);font-weight:800;text-anchor:middle;dominant-baseline:central;font-size:16px}
+  .node .lbl{fill:var(--ink);font-size:9.5px;text-anchor:middle;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:3px;opacity:0;transition:opacity .3s}
+  .node.found .lbl{opacity:1}
+  .node.found .q{display:none}
+  .node .ico{opacity:0;transition:opacity .3s}
+  .node.found .ico{opacity:1}
+  .node.pop .ring{animation:pop .6s}
+  .node.locked{opacity:.55}
+  .node.locked .ring{stroke-dasharray:3 3}
+  .edge.dim{opacity:.35}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+  .node .ring{transform-box:fill-box;transform-origin:center}
+  .cls .ring{stroke:var(--sun)}
+  .cls.found .ring{fill:#3a3a1c}
+  .root .ring{stroke:var(--pink);fill:#33202a}
+  .leaf .emo{font-size:20px;text-anchor:middle;dominant-baseline:central}
+  .cls .emo,.root .emo{font-size:20px;text-anchor:middle;dominant-baseline:central}
+  .fog{opacity:.5}
+  .node:not(.found) .emo{filter:grayscale(1) brightness(.6)}
+  #bug{pointer-events:auto;cursor:pointer}
+  #bug .legs line{stroke:var(--sun);stroke-width:2.2;stroke-linecap:round}
+  .walking #bug .legsL{animation:legs .18s infinite alternate}
+  .walking #bug .legsR{animation:legs .18s infinite alternate-reverse}
+  @keyframes legs{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+  #bug .legsL,#bug .legsR{transform-origin:0 0}
+  .idle #bug .body{animation:breathe 1.6s infinite ease-in-out}
+  @keyframes breathe{50%{transform:scale(1.06)}}
+  #bug .antL,#bug .antR{animation:ant 1.1s infinite alternate ease-in-out;transform-origin:0 -8px}
+  #bug .antR{animation-delay:.3s}
+  @keyframes ant{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+  #card{position:fixed;left:0;right:0;bottom:0;z-index:20;transform:translateY(110%);transition:transform .35s cubic-bezier(.2,1.2,.4,1);
+        padding:0 12px calc(env(safe-area-inset-bottom) + 12px)}
+  #card.open{transform:none}
+  .sheet{max-width:520px;margin:0 auto;background:var(--card);border:2px solid var(--leaf);border-radius:22px;padding:16px;box-shadow:0 -10px 40px #0008}
+  .sheet .top{display:flex;gap:12px;align-items:center}
+  .sheet img,.sheet .big{width:56px;height:56px;border-radius:14px;flex:none;background:var(--bg2);display:grid;place-items:center;font-size:30px}
+  .sheet h2{margin:0;font-size:1.25rem}
+  .sheet .meta{color:var(--mut);font-size:.85rem}
+  .sheet p{margin:10px 0 12px}
+  .sheet .row{display:flex;gap:8px}
+  .sheet .row a.btn{text-decoration:none;display:inline-block}
+  #badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 12px 0}
+  .badge{background:var(--bg2);border:1px solid var(--sun);color:var(--sun);border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:800;animation:pop2 .5s}
+  @keyframes pop2{from{transform:scale(0)}}
+  .confetti{position:fixed;top:-20px;z-index:30;pointer-events:none;font-size:22px;animation:fall 2.6s linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+  main.rest{max-width:720px;margin:24px auto 0;padding:0 18px 90px}
+  main.rest h2{font-size:1.3rem;margin:28px 0 6px}
+  .group{margin:14px 0}
+  .group h3{margin:0 0 6px;color:var(--leaf);font-size:1rem}
+  ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  ul.list a{display:flex;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-decoration:none;color:var(--ink)}
+  ul.list img{width:40px;height:40px;border-radius:10px;flex:none}
+  ul.list .em{width:40px;height:40px;display:grid;place-items:center;font-size:24px;flex:none}
+  ul.list b{display:block}
+  ul.list span{color:var(--mut);font-size:.88rem}
+  footer{text-align:center;color:var(--mut);font-size:.9rem;padding:0 16px 40px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>da<b>bug</b></h1>
+  <p class="tag">Find every app hiding in the burrow.</p>
+  <div class="hud">
+    <div class="pill">🐞 Found <span id="count">0</span> / <span id="total">0</span></div>
+    <button class="btn" id="sniff" type="button">Sniff one out</button>
+    <button class="btn ghost" id="reset" type="button" aria-label="Start the hunt over" title="Start over">↺</button>
+  </div>
+  <div id="badges" aria-live="polite"></div>
+  <p id="say" aria-live="polite">Tap anything to send the bug scurrying.</p>
+</header>
+
+<div id="stage">
+  <svg id="map" viewBox="0 0 400 760" role="group" aria-label="A map of the burrow. Tap a node to send the bug there.">
+    <g id="edges"></g>
+    <g id="nodes"></g>
+    <g id="bug" transform="translate(200,390)" aria-label="The dabug. Tap it for a quip." role="button" tabindex="0">
+      <g class="body">
+        <g class="legs legsL"><line x1="-6" y1="-2" x2="-17" y2="-9"/><line x1="-7" y1="3" x2="-19" y2="4"/><line x1="-6" y1="8" x2="-16" y2="15"/></g>
+        <g class="legs legsR"><line x1="6" y1="-2" x2="17" y2="-9"/><line x1="7" y1="3" x2="19" y2="4"/><line x1="6" y1="8" x2="16" y2="15"/></g>
+        <g class="antL"><path d="M-3 -13 Q-8 -24 -14 -24" stroke="#ffd166" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-14" cy="-24" r="3" fill="#ff7aa2"/></g>
+        <g class="antR"><path d="M3 -13 Q8 -24 14 -24" stroke="#ffd166" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="14" cy="-24" r="3" fill="#ff7aa2"/></g>
+        <ellipse cx="0" cy="5" rx="10" ry="12.5" fill="#4cc15f" stroke="#0e2a1a" stroke-width="1.8"/>
+        <path d="M0 -6 V17" stroke="#0e2a1a" stroke-width="1.6"/>
+        <circle cx="-4" cy="4" r="2" fill="#0e2a1a"/><circle cx="4.5" cy="9" r="2.3" fill="#0e2a1a"/><circle cx="-3" cy="12" r="1.5" fill="#0e2a1a"/>
+        <circle cx="0" cy="-8" r="8" fill="#7ad65a" stroke="#0e2a1a" stroke-width="1.8"/>
+        <circle cx="-3.6" cy="-9.5" r="3.9" fill="#fff" stroke="#0e2a1a" stroke-width="1.2"/>
+        <circle cx="3.8" cy="-9" r="2.9" fill="#fff" stroke="#0e2a1a" stroke-width="1.2"/>
+        <circle id="pupL" cx="-3.4" cy="-10" r="1.8" fill="#0e2a1a"/><circle id="pupR" cx="3.6" cy="-9.5" r="1.4" fill="#0e2a1a"/>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<div id="card" role="dialog" aria-live="polite" aria-label="App details">
+  <div class="sheet">
+    <div class="top"><div id="cIcon"></div><div><h2 id="cName"></h2><div class="meta" id="cMeta"></div></div></div>
+    <p id="cDesc"></p>
+    <div class="row"><a class="btn" id="cGo" target="_blank" rel="noopener">Open it →</a><button class="btn ghost" id="cClose" type="button">Keep hunting</button></div>
+  </div>
+</div>
+
+<main class="rest">
+  <h2>Prefer a plain list?</h2>
+  <p>Everything in the burrow, no bug required.</p>
+  <div id="plain"></div>
+  <h2>About</h2>
+  <p>dabug is a small collection of apps, games and research tools built by David Defranceski. They're free to use, and most run right in the browser or on your iPhone or Mac. Questions or ideas? Email <a href="mailto:me@dabug.org">me@dabug.org</a>.</p>
+  <p><a href="/directory.html">See the full directory</a> · <a href="https://defranceski.com/">Family archives at defranceski.com</a></p>
+</main>
+
+<footer>© 2026 David Defranceski · <a href="/privacy.html">Privacy</a> · <a href="mailto:me@dabug.org">me@dabug.org</a></footer>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  var REDUCED=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ROOT={id:'root',label:'dabug',emo:'🐞',x:200,y:390,desc:'Home burrow. Tap anything to send the bug off exploring.'};
+  var CLASSES=[
+    {id:'everyday',label:'Everyday',emo:'🌤️',x:100,y:170,ang:-135,fan:60,r:92},
+    {id:'games',label:'Games',emo:'🎮',x:290,y:170,ang:-45,fan:100,r:98},
+    {id:'research',label:'Research',emo:'🗺️',x:120,y:520,ang:160,fan:70,r:92,angles:[200,-20,90]},
+    {id:'tools',label:'Tools',emo:'🧰',x:268,y:480,ang:25,fan:100,r:100,angles:[-75,-45,-15,15,45,75,105]}
+  ];
+  var LEAVES=[
+    ['everyday','Sky Warden','img/icons/sky.png','https://apps.apple.com/app/id6789458021','iPhone app · Weather','Reads many forecast models at once, ECMWF, GFS, ICON, UKMO and more, and reconciles them into a single forecast.'],
+    ['everyday','Fuel Saver','img/icons/fuel.png','https://apps.apple.com/au/app/fuel-saver/id6781846879','iPhone app · Navigation','The cheapest fuel near you, ranked for the cars you drive. Live prices across NSW, Queensland and Western Australia.'],
+    ['everyday','Kneady Pizza','img/icons/pizza.png','https://apps.apple.com/app/id6781464252','iPhone app · Food & Drink','Tell it the style and when you want to eat. It works backwards to a timed, step-by-step dough plan.'],
+    ['everyday','Grub','img/icons/grub.png','https://apps.apple.com/app/id6785745852','iPhone app · Lifestyle','Spot litter or a hazard, snap a photo, raise a “muck”, and clean it up together.'],
+    ['games','LEXIS','img/icons/lexis.png','https://apps.apple.com/app/id6787824148','iPhone game','A word game that moves. Steer a falling tile and spell words instead of clearing rows.'],
+    ['games','VEXED!','img/icons/vexed.png','https://apps.apple.com/app/id6785740104','iPhone game','A grid, one rule you will keep breaking, and vowels that are both your best resource and your biggest threat.'],
+    ['games','TraceLine!','img/icons/trace.png','https://apps.apple.com/app/id6791542922','iPhone game','One line, one finger. Do not lift, do not cross. Fill the board before the clock runs out.'],
+    ['games','Monkey Madness','img/icons/monkey.png','https://apps.apple.com/app/id6791465306','iPhone game','A colourful arcade dodge game for kids and the grown-ups playing next to them.'],
+    ['games','Loam!','img/icons/loam.png','https://loam.dabug.org/','Browser game','A crafting game where every recipe carries a source you can open, and the game tells you which of its answers are science and which are stories.'],
+    ['games','Loam Attack','img/icons/loamattack.svg','https://loam.dabug.org/prototype/battle.html','Level 2 · Browser prototype','The Loam! elements fight the moment they land. Hold and drag to pour them onto the board, in sudden death or team battles, and the last one standing wins.',null,'Loam!'],
+    ['games','Loam Tube','img/icons/loamtube.svg','https://loam.dabug.org/prototype/tube.html','Level 2 · Browser prototype','A test tube and a microscope slide. Pour things in, heat or chill the tube, draw a drop and look, and watch what Loam\'s own recipes say happens.',null,'Loam!'],
+    ['research','Record Atlas',null,'https://recordatlas.org','Research tool','Every place your people came from, and who holds the paper. A map of where genealogical records actually are, searchable by every name a place has had.','🗺️'],
+    ['research','Flags Atlas','img/icons/flags.png','https://recordatlas.org/flags/','Research tool','Every country in the atlas, with the flags that flew over it through the centuries. Search by name, region, crown or empire to see who ruled where.'],
+    ['tools','Awake','img/icons/awake.svg','https://awake.dabug.org/','Browser planner','Find a time that works for people in different places. Type the places and see them on a satellite map with the sun’s shadow, each person’s day side by side, and the best hours to meet, in each person’s own language, with a calendar file to send.'],
+    ['research','Families',null,'https://defranceski.com/','Family archives','Eight family histories researched from the records and graded by the evidence under them.','👪'],
+    ['research','Blažević',null,'https://blazevic.defranceski.com/','Level 2 · Family archive · Senj, Croatia','Parish registers read page by page, and the Kosina household in full.','🇭🇷','Families'],
+    ['research','Booyzen',null,'https://booyzen.defranceski.com/','Level 2 · Family archive · Cape Colony, Transvaal','The Booyzen, Kolbe and Mountjoy lines, from baptism registers to estate files.','🇿🇦','Families'],
+    ['research','D’Arcy',null,'https://darcy.defranceski.com/','Level 2 · Family archive · Bristol, Staffordshire, London','Including the voyage of the General Hewitt.','🇬🇧','Families'],
+    ['research','Defranceski',null,'https://archive.defranceski.com/','Level 2 · Family archive · Svetvinčenat, Istria','A one-name study of the surname.','🇭🇷','Families'],
+    ['research','Falco',null,'https://falco.defranceski.com/','Level 2 · Family archive · Arienzo, Campania','A line rebuilt from parish and civil acts, followed to Australia.','🇮🇹','Families'],
+    ['research','Lerena',null,'https://lerena.defranceski.com/','Level 2 · Family archive · Montevideo, Rosario, the Cape','One name across Uruguay, Argentina and South Africa.','🇺🇾','Families'],
+    ['research','Luwinski',null,'https://luwinski.defranceski.com/','Level 2 · Family archive · Szubin, Berlin, Lourenço Marques','Poland, Germany and Mozambique, with the DNA evidence set out openly.','🇵🇱','Families'],
+    ['research','Mazza',null,'https://mazza.defranceski.com/','Level 2 · Family archive · Calabria, Sicily, Queensland','From Scilla and Piedimonte Etneo to Queensland.','🇮🇹','Families'],
+    ['tools','ERP Galaxy','img/icons/erp.png','https://apps.apple.com/app/id6791550922','iPhone app · Developer tools','An offline reference for the SAP table universe, for consultants, data architects and ABAP developers.'],
+    ['tools','Photo Clinic','img/icons/photoclinic.png','https://photoclinic.org/','Mac app · Free','A free, private Mac app that gets every photo out of the shoebox: it repairs Google Takeout dates, locations and captions, and watches over Apple Photos.'],
+    ['tools','Pigeonhole','img/icons/pigeonhole.svg','https://daviddef.github.io/PigeonHole-Public-/','Mac app · Free','A Mac app that finds duplicate emails, tidies messy folders and moves mail between iCloud and Gmail accounts. Duplicates go to Trash, never straight to deletion, and every move can be undone.'],
+    ['tools','Stock Soup','img/icons/stocksoup.png','https://daviddef.github.io/Stock-Soup/','Browser tool · Finance','Stock analysis with ASX announcements, news and watchlists.'],
+    ['tools','NC Bus','img/icons/ncbus.svg','https://daviddef.github.io/NC-Bus-About/','Browser tool · School transport','Which bus do I catch, where do I get off, and when do I get home? Type a place and compare the Nudgee College runs side by side. Independent, and not yet checked by the College; BusMinder stays the source for live tracking.'],
+    ['tools','Cooee','img/icons/cooee.png','https://daviddef.github.io/Cooee/','Public safety · In development','Is this number a scam? Phone-number risk assessment that shows its working, every number cited to the organisation’s own page.']
+  ];
+  var QUIPS=['Bzzt! Found a bug in production. It was me.','Tickles!','I only eat semicolons.','Have you tried turning the burrow off and on again?','It works on my antenna.','404: snack not found.','I\'m not lost. I\'m exploring.','Please stop poking the bug.','Merge conflict in my legs.'];
+
+  var nodes={},order=[],parent={},kids={root:[]};
+  function addNode(n){nodes[n.id]=n;order.push(n.id)}
+  addNode(ROOT);
+  CLASSES.forEach(function(c){
+    c.cls=true; c.desc=null; addNode(c); parent[c.id]='root'; kids.root.push(c.id); kids[c.id]=[];
+  });
+  var perClass={};
+  LEAVES.forEach(function(l){(perClass[l[0]]=perClass[l[0]]||[]).push(l)});
+  CLASSES.forEach(function(c){
+    var all=perClass[c.id],arr=all.filter(function(l){return !l[7]}),n=arr.length,byLabel={};
+    arr.forEach(function(l,i){
+      var t=n===1?0:(i/(n-1)-0.5)*2; var ang=((c.angles?c.angles[i]:c.ang+t*c.fan/1))*Math.PI/180;
+      var r=c.r-(n>5&&i%2?22:0);
+      var node={id:c.id+':'+i,label:l[1],icon:l[2],href:l[3],meta:l[4],desc:l[5],emo:l[6],cat:c.id,
+        x:c.x+r*Math.cos(ang),y:c.y+r*Math.sin(ang)};
+      node.x=Math.max(38,Math.min(362,node.x)); node.y=Math.max(30,Math.min(730,node.y));
+      addNode(node); parent[node.id]=c.id; kids[c.id].push(node.id); kids[node.id]=[]; byLabel[l[1]]=node;
+    });
+    var seen={};
+    all.filter(function(l){return l[7]}).forEach(function(l,i){
+      var p=byLabel[l[7]]; seen[p.id]=(seen[p.id]||0);
+      var sib=all.filter(function(x){return x[7]===l[7]}),m=sib.length,k=seen[p.id]++,ang,rr=64;
+      if(m<=2){ang=[65,115][k]*Math.PI/180}
+      else{var dir=Math.atan2(p.y-c.y,p.x-c.x)*180/Math.PI;ang=(dir+(k/(m-1)-0.5)*240)*Math.PI/180;rr=80}
+      var node={id:p.id+'.'+i,label:l[1],icon:l[2],href:l[3],meta:l[4],desc:l[5],emo:l[6],cat:c.id,
+        x:p.x+rr*Math.cos(ang),y:p.y+rr*Math.sin(ang)};
+      if(m>2){node.ring=true;node.sinA=Math.sin(ang)}
+      node.x=Math.max(30,Math.min(370,node.x));
+      addNode(node); parent[node.id]=p.id; kids[p.id].push(node.id); kids[node.id]=[];
+    });
+  });
+  var leafIds=order.filter(function(id){return nodes[id].href});
+  document.getElementById('total').textContent=leafIds.length;
+
+  var svg=document.getElementById('map'),gE=document.getElementById('edges'),gN=document.getElementById('nodes'),bug=document.getElementById('bug');
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+
+  var edgeEls={};
+  order.forEach(function(id){ if(!parent[id])return; var a=nodes[parent[id]],b=nodes[id];
+    edgeEls[id]=el('line',{class:'edge',x1:a.x,y1:a.y,x2:b.x,y2:b.y},gE)});
+
+  var found={};
+  try{found=JSON.parse(localStorage.getItem('dabug-found')||'{}')}catch(e){}
+  function save(){try{localStorage.setItem('dabug-found',JSON.stringify(found))}catch(e){}}
+
+  var nodeEls={};
+  order.forEach(function(id){
+    var n=nodes[id],isLeaf=!!n.href,r=n.id==='root'?26:(n.cls?23:19);
+    var g=el('g',{class:'node '+(n.id==='root'?'root found':(n.cls?'cls':'leaf')),tabindex:0,role:'button','aria-label':isLeaf?('Send the bug to a hidden app'):('Send the bug to '+n.label),transform:'translate('+n.x+','+n.y+')'},gN);
+    el('circle',{class:'ring',r:r},g);
+    if(isLeaf){
+      el('text',{class:'q'},g).textContent='?';
+      if(n.icon){
+        var cid='c'+id.replace(/\W/g,'');
+        var cp=el('clipPath',{id:cid},g); el('circle',{r:r-3},cp);
+        var im=el('image',{class:'ico',href:n.icon,x:-(r-3),y:-(r-3),width:(r-3)*2,height:(r-3)*2,'clip-path':'url(#'+cid+')'},g);
+      }else{ var t=el('text',{class:'ico emo'},g); t.textContent=n.emo }
+      var lb=el('text',{class:'lbl',y:n.ring?(n.sinA>0.05?r+9:-(r+3)):r+11},g); if(n.ring)lb.setAttribute('font-size','8'); lb.textContent=n.label;
+    }else{
+      el('text',{class:'emo'},g).textContent=n.emo;
+      var lb2=el('text',{class:'lbl',y:r+12},g); lb2.textContent=n.label; lb2.style.opacity=1;
+    }
+    nodeEls[id]=g;
+    g.addEventListener('click',function(){goTo(id)});
+    g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goTo(id)}});
+  });
+
+  function classLeaves(cid){return leafIds.filter(function(id){return nodes[id].cat===cid})}
+  function lockedNode(id){var p=parent[id];return !!(p&&nodes[p].href&&!found[p])}
+  function refresh(){
+    var c=0;
+    order.forEach(function(id){ if(id==='root')return; nodeEls[id].classList.remove('found'); edgeEls[id].classList.remove('lit') });
+    leafIds.forEach(function(id){ if(found[id]){c++;var x=id;while(x&&x!=='root'){nodeEls[x].classList.add('found');edgeEls[x].classList.add('lit');x=parent[x]}} });
+    leafIds.forEach(function(id){ var lk=lockedNode(id); if(parent[id]&&nodes[parent[id]].href){ nodeEls[id].classList.toggle('locked',lk); edgeEls[id].classList.toggle('dim',lk); nodeEls[id].querySelector('.q').textContent=lk?'🔒':'?' } });
+    document.getElementById('count').textContent=c;
+    var bd=document.getElementById('badges');bd.innerHTML='';
+    CLASSES.forEach(function(cl){ if(classLeaves(cl.id).every(function(k){return found[k]})){var s=document.createElement('span');s.className='badge';s.textContent=cl.emo+' '+cl.label+' master';bd.appendChild(s)} });
+    if(c===leafIds.length){var s=document.createElement('span');s.className='badge';s.textContent='🏆 Chief Debugger';bd.appendChild(s)}
+    return c;
+  }
+
+  /* ---- bug movement ---- */
+  var pos={x:ROOT.x,y:ROOT.y},at='root',heading=-90,moving=false,idleT=null,queue=null;
+  function setBug(){bug.setAttribute('transform','translate('+pos.x.toFixed(1)+','+pos.y.toFixed(1)+') rotate('+(heading+90).toFixed(0)+')')}
+  setBug();
+  function chain(id){var a=[];while(id){a.push(id);id=parent[id]}return a}
+  function pathTo(from,to){
+    var A=chain(from),B=chain(to),i=0;
+    while(A.length>i&&B.length>i&&A[A.length-1-i]===B[B.length-1-i])i++;
+    var up=A.slice(0,A.length-i+1),down=B.slice(0,B.length-i).reverse();
+    return up.concat(down);
+  }
+  var SPEED=REDUCED?2000:200;
+  function walk(ids,done){
+    var i=0; moving=true; document.body.classList.add('walking'); document.body.classList.remove('idle');
+    (function step(){
+      if(i>=ids.length-1){moving=false;document.body.classList.remove('walking');document.body.classList.add('idle');done&&done();return}
+      var a=nodes[ids[i]],b=nodes[ids[i+1]];
+      var dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),dur=len/SPEED*1000,t0=null;
+      var want=Math.atan2(dy,dx)*180/Math.PI;
+      var d=((want-heading+540)%360)-180; heading=heading+d;
+      (function frame(ts){
+        if(t0===null)t0=ts; var p=Math.min(1,(ts-t0)/dur);
+        pos.x=a.x+dx*p;pos.y=a.y+dy*p; setBug();
+        if(p<1)requestAnimationFrame(frame); else {at=ids[i+1];i++;step()}
+      })(performance.now());
+    })();
+  }
+  function goTo(id){
+    hideCard(); clearTimeout(idleT);
+    if(nodes[id].href&&lockedNode(id)){say('Locked! Find '+nodes[parent[id]].label+' first.');id=parent[id]}
+    if(moving){queue=id;return}
+    var ids=pathTo(at,id);
+    if(ids.length<2){arrive(id);return}
+    walk(ids,function(){arrive(id)});
+  }
+  function arrive(id){
+    var n=nodes[id];
+    if(n.href){
+      var first=!found[id]; found[id]=true; save();
+      if(first){nodeEls[id].classList.add('pop');setTimeout(function(){nodeEls[id].classList.remove('pop')},700);sparkle(n.x,n.y)}
+      var before=document.querySelectorAll('.badge').length;
+      var c=refresh(); var after=document.querySelectorAll('.badge').length;
+      if(after>before){say(after>before&&c===leafIds.length?'You found them all! Chief Debugger!':'Badge unlocked!');confetti(c===leafIds.length?60:24)}
+      else if(first)say('Found '+n.label+'!');
+      if(first&&kids[id]&&kids[id].length){say('Level 2 unlocked: '+n.label+' has more inside!');kids[id].forEach(function(k){nodeEls[k].classList.add('pop');setTimeout(function(){nodeEls[k].classList.remove('pop')},700);sparkle(nodes[k].x,nodes[k].y)});confetti(14)}
+      showCard(n);
+    }else if(n.cls){
+      var left=kids[id].filter(function(k){return !found[k]}).length;
+      say(left?n.label+': '+left+' still hiding.':n.label+': all found!');
+    }else say('Home burrow. Where to next?');
+    if(queue){var q=queue;queue=null;setTimeout(function(){goTo(q)},200)} else scheduleIdle();
+  }
+  function sparkle(x,y){
+    for(var i=0;i<8;i++){var c=el('circle',{cx:x,cy:y,r:2.5,fill:i%2?'#ffd166':'#ff7aa2'},gN);
+      var a=i/8*Math.PI*2,t0=performance.now();
+      (function(c,a,t0){(function f(ts){var p=Math.min(1,(ts-t0)/600);c.setAttribute('cx',x+Math.cos(a)*30*p);c.setAttribute('cy',y+Math.sin(a)*30*p);c.setAttribute('opacity',1-p);
+        if(p<1)requestAnimationFrame(f);else c.remove()})(t0)})(c,a,t0);
+    }
+  }
+  function confetti(n){
+    if(REDUCED)return;var em=['🎉','✨','🐞','🍀','⭐'];
+    for(var i=0;i<n;i++){var s=document.createElement('span');s.className='confetti';s.textContent=em[i%em.length];
+      s.style.left=Math.random()*100+'vw';s.style.animationDelay=Math.random()*0.8+'s';s.style.animationDuration=(2+Math.random()*1.6)+'s';
+      document.body.appendChild(s);setTimeout(function(x){return function(){x.remove()}}(s),4500)}
+  }
+  var sayT;function say(t){var e=document.getElementById('say');e.textContent=t;clearTimeout(sayT);sayT=setTimeout(function(){e.textContent=''},4500)}
+
+  /* ---- card ---- */
+  var card=document.getElementById('card');
+  function showCard(n){
+    var ic=document.getElementById('cIcon');ic.innerHTML='';
+    if(n.icon){var i=document.createElement('img');i.src=n.icon;i.alt='';ic.appendChild(i)}else{var d=document.createElement('div');d.className='big';d.textContent=n.emo;ic.appendChild(d)}
+    document.getElementById('cName').textContent=n.label;
+    document.getElementById('cMeta').textContent=n.meta;
+    document.getElementById('cDesc').textContent=n.desc;
+    document.getElementById('cGo').href=n.href;
+    card.classList.add('open');
+  }
+  function hideCard(){card.classList.remove('open')}
+  document.getElementById('cClose').addEventListener('click',function(){hideCard();scheduleIdle()});
+
+  /* ---- controls ---- */
+  document.getElementById('sniff').addEventListener('click',function(){
+    var left=leafIds.filter(function(id){return !found[id]&&!lockedNode(id)});
+    if(!left.length){say('Nothing left to sniff. You win!');confetti(30);return}
+    var best=left.sort(function(a,b){return Math.hypot(nodes[a].x-pos.x,nodes[a].y-pos.y)-Math.hypot(nodes[b].x-pos.x,nodes[b].y-pos.y)})[0];
+    say('Sniff sniff… this way!'); goTo(best);
+  });
+  document.getElementById('reset').addEventListener('click',function(){
+    found={};save();refresh();hideCard();say('Burrow reset. Happy hunting!');
+  });
+  function quip(){say(QUIPS[Math.floor(Math.random()*QUIPS.length)]);var p=document.getElementById('pupL');p.setAttribute('cx',-1.6);setTimeout(function(){p.setAttribute('cx',-3.4)},500)}
+  bug.addEventListener('click',function(e){e.stopPropagation();quip()});
+  bug.addEventListener('keydown',function(e){if(e.key==='Enter'){quip()}});
+  function scheduleIdle(){
+    clearTimeout(idleT); if(REDUCED)return;
+    idleT=setTimeout(function(){
+      if(moving||card.classList.contains('open'))return scheduleIdle();
+      var c=nodes[at].cls?kids[at]:(at==='root'?kids.root:[parent[at]].concat((kids[at]||[]).filter(function(k){return !lockedNode(k)})));
+      var next=c[Math.floor(Math.random()*c.length)]; if(next)walk(pathTo(at,next),function(){scheduleIdle()});
+    },7000);
+  }
+
+  /* ---- plain list ---- */
+  var plain=document.getElementById('plain');
+  CLASSES.forEach(function(cl){
+    var g=document.createElement('div');g.className='group';
+    g.innerHTML='<h3></h3><ul class="list"></ul>';g.querySelector('h3').textContent=cl.emo+' '+cl.label;
+    var ul=g.querySelector('ul');
+    leafIds.filter(function(id){return nodes[id].cat===cl.id}).forEach(function(id){var n=nodes[id],li=document.createElement('li'),a=document.createElement('a');a.href=n.href;a.rel='noopener';
+      var ic=n.icon?'<img alt="" loading="lazy">':'<div class="em"></div>';
+      a.innerHTML=ic+'<div><b></b><span></span></div>';
+      if(n.icon)a.querySelector('img').src=n.icon;else a.querySelector('.em').textContent=n.emo;
+      a.querySelector('b').textContent=n.label;a.querySelector('span').textContent=n.meta+' · '+n.desc;
+      li.appendChild(a);ul.appendChild(li)});
+    plain.appendChild(g);
+  });
+
+  refresh(); document.body.classList.add('idle'); scheduleIdle();
+})();
+</script>
+</body>
+</html>
