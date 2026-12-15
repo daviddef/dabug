@@ -51,6 +51,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .a.go{background:linear-gradient(135deg,#2f9e4f,#8be36b);color:#03140a;border:0}
 .a.gold{background:linear-gradient(135deg,#a8741a,#ffd35a);color:#241600;border:0}
 .a[disabled]{opacity:.4}
+.srch{position:sticky;top:-16px;background:var(--panel);padding:2px 0 8px;z-index:2}
+.srch input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0b2a1f;color:var(--txt);font-size:16px;outline:none}
+.srch input:focus{border-color:var(--acc)}
+.sr{display:block;width:100%;text-align:left;padding:10px 12px;margin:7px 0;border-radius:12px;border:1px solid var(--line);background:#0b2a1f;color:var(--txt);cursor:pointer;font:inherit}
+.sr:active{transform:scale(.99)}
+.sr .h{display:flex;align-items:center;gap:10px}.sr .ic{width:34px;height:34px;border-radius:9px;background:#071a13;display:grid;place-items:center;font-size:18px;flex:none;overflow:hidden}.sr .ic img{width:100%;height:100%;object-fit:cover}
+.sr .n{font-weight:800;font-size:15px}.sr .m{font-size:11px;color:var(--dim)}.sr .st{margin-left:auto;font-size:11px;color:var(--gold);font-weight:800;white-space:nowrap}
+.sr .st.ok{color:var(--acc)}
+.sr .ft{margin:7px 0 0 44px;padding:7px 10px;border-radius:9px;background:#071a13;border:1px dashed var(--line);font-size:12.5px;line-height:1.35;color:var(--dim)}
+.sr .ft b{color:var(--txt)}
+mark{background:#ffd35a55;color:inherit;border-radius:3px;padding:0 1px}
 #modal{position:fixed;inset:0;background:rgba(2,10,8,.82);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;z-index:40;touch-action:pan-y}
 #modal.open{display:flex}
 .card{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:92vh;overflow:auto}
@@ -89,13 +100,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <body>
 <canvas id="c"></canvas>
 <div class="hud">
-  <div class="logo">da<b>bug</b><small>GRAVITY · PROTOTYPE</small></div>
+  <div class="logo">da<b>bug</b><small>GRAVITY</small></div>
   <div class="sp"></div>
   <div class="chip"><div class="l">FOUND</div><div class="v" id="fnd">0/29</div></div>
   <div class="chip"><div class="l">PARTS</div><div class="v" id="prt">0/0</div></div>
 </div>
 <div class="ttl" id="ttl">LARVA</div>
 <div class="btns">
+  <div class="btn" id="bFind" title="Search apps and features">🔎</div>
   <div class="btn" id="bCol" title="Collection">📒</div>
   <div class="btn" id="bNear" title="Fly to nearest">🧭</div>
   <div class="btn" id="bHome" title="Recentre">⌖</div>
@@ -198,6 +210,7 @@ function update(dt){
     const md=70*Math.sqrt(10/b.kk),m=Math.hypot(b.disp.x,b.disp.y);if(m>md){b.disp.x*=md/m;b.disp.y*=md/m;b.vel.x*=.4;b.vel.y*=.4}
     b.pos={x:b.orb.x+b.disp.x,y:b.orb.y+b.disp.y}});
   // player orbit
+  if(autoBash&&!player.fly&&!lunge&&!drag&&!modalOpen){const a=autoBash,done=a.part?found[a.key]:a.found;if(done||!bodies.includes(a))autoBash=null;else flyTo(a,true)}
   if(player.fly){const tb=player.fly.b,home=tb.locked?tb.parent:tb,TR=home.R||home.R,TA=home.ang-70/home.R;
     const k=Math.min(1,2.6*dt);player.r+=(TR-player.r)*k;player.ang+=wrap(TA-player.ang)*k;
     if(Math.abs(player.r-TR)<10&&Math.abs(wrap(TA-player.ang))*TR<28){const f=player.fly;player.fly=null;if(f.smash&&!modalOpen)startLunge(tb)}}
@@ -273,7 +286,7 @@ const ptrs=new Map();let pan=null,pinch=null;
 cv.addEventListener('pointerdown',e=>{if(!playing||modalOpen||lunge)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});closeSheet();
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.zoom};drag=false;pan=null;return}
   const w=s2w(e.clientX,e.clientY);
-  if(dist(w,player.pos)*cam.zoom<pr()*cam.zoom+34&&!player.fly){drag=true;movePlayer(e)}else pan={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,m:false,t:Date.now()}});
+  if(dist(w,player.pos)*cam.zoom<pr()*cam.zoom+34&&!player.fly){autoBash=null;drag=true;movePlayer(e)}else pan={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,m:false,t:Date.now()}});
 function movePlayer(e){const w=s2w(e.clientX,e.clientY),max=130+nFound()*2,dx=w.x-player.base.x,dy=w.y-player.base.y,d=Math.hypot(dx,dy);
   if(d<=max){player.pos.x=w.x;player.pos.y=w.y}else{player.pos.x=player.base.x+dx/d*max;player.pos.y=player.base.y+dy/d*max}}
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -285,7 +298,7 @@ function up(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{cam.zoom=Math.max(.3,Math.min(2.6,cam.zoom*(e.deltaY<0?1.1:.9)));cam.free=true},{passive:true});
 function tap(x,y){const w=s2w(x,y);let best=null,bd=1e9;bodies.forEach(b=>{if(b.found||b.parent&&b.parent.found&&b.locked)return;const d=dist(w,b.pos)*cam.zoom;if(d<b.r*cam.zoom+22&&d<bd){bd=d;best=b}});if(best){const n=Date.now();if(lastTap.b===best&&n-lastTap.t<420){lastTap={b:null,t:0};closeSheet();cam.free=false;flyTo(best.locked?best.parent:best,true);if(best.locked)toast('🔒 Smash '+best.parent.a.label+' first')}else{lastTap={b:best,t:n};openSheet(best)}}else lastTap={b:null,t:0}}
-let lastTap={b:null,t:0};
+let lastTap={b:null,t:0},autoBash=null;
 $('bHome').onclick=()=>{cam.free=false;cam.zoom=Math.max(.5,Math.min(1.3,Math.min(VW,VH)/520))};
 $('bNear').onclick=()=>{if(!playing||modalOpen)return;const c=bodies.filter(b=>!b.found&&!b.locked).sort((a,b)=>dist(a.pos,player.pos)-dist(b.pos,player.pos))[0];if(c){cam.free=false;flyTo(c,true);toast('🧭 Heading for '+c.a.label)}else toast('Nothing left to find!')};
 
@@ -303,6 +316,39 @@ function openSheet(b){const s=$('sheet');const home=b.locked?b.parent:b;
   s.classList.add('open');$('sGo').onclick=()=>{closeSheet();cam.free=false;flyTo(b.locked?b.parent:b,true)};$('sX').onclick=closeSheet}
 function closeSheet(){$('sheet').classList.remove('open')}
 $('bCol').onclick=()=>{if(modalOpen)return;closeSheet();showCollection()};
+
+/* ───────── search pane ───────── */
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function hl(s,tk){let o=esc(s);tk.forEach(w=>{if(w.length>1)o=o.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')});return o}
+function findIndex(){return bodies.filter(b=>!b.part).map(b=>{const L=(PARTS[b.a.label]||[]).map(p=>({e:p[0],n:p[1],s:p[2],l:(p[3]&&p[3].l)||''}));return {b,L,name:b.a.label.toLowerCase(),meta:(b.a.meta+' '+CLS[b.cls].n+(b.parent?' '+b.parent.a.label:'')).toLowerCase(),desc:b.a.desc.toLowerCase()}})}
+function runFind(q){const tk=q.toLowerCase().split(/\s+/).filter(Boolean);const idx=findIndex();let res=[];
+  idx.forEach(x=>{let sc=0,ok=true;const mp=new Set();
+    tk.forEach(w=>{let hit=0;if(x.name.includes(w))hit+=6;if(x.meta.includes(w))hit+=2;if(x.desc.includes(w))hit+=2;
+      x.L.forEach((p,i)=>{if(p.n.toLowerCase().includes(w)){hit+=4;mp.add(i)}else if((p.s+' '+p.l).toLowerCase().includes(w)){hit+=1;mp.add(i)}});
+      if(!hit)ok=false;sc+=hit});
+    if(ok)res.push({x,sc,parts:[...mp]})});
+  res.sort((a,b)=>b.sc-a.sc||a.x.b.a.label.localeCompare(b.x.b.a.label));return {tk,res}}
+function findAct(b,part){const home=b.locked?b.parent:b;closeFind();cam.free=false;
+  if(part){const key=b.a.label+'/'+part.n;if(found[key]){toast('✓ Already collected '+part.n);return}
+    const pb=bodies.find(x=>x.part&&x.key===key);
+    if(pb){toast('🎯 Bashing '+part.n);autoBash=pb;flyTo(pb,true);return}
+    if(!home.found){toast('💥 Smash '+home.a.label+' first, then '+part.n+' spills out');autoBash=home;flyTo(home,true);return}
+    toast('Hmm, '+part.n+' is not in orbit right now');return}
+  if(b.found){toast('✓ '+b.a.label+' already found');flyTo(b,false);openSheet(b);return}
+  if(b.locked)toast('🔒 Smash '+b.parent.a.label+' first');else toast('🎯 Bashing '+b.a.label);
+  autoBash=home;flyTo(home,true)}
+function closeFind(){$('modal').classList.remove('open');modalOpen=false}
+$('bFind').onclick=()=>{if(!playing||modalOpen)return;closeSheet();showFind()};
+function showFind(){modalOpen=true;const m=$('modal'),c=$('card');
+  c.innerHTML='<div class="top"><div class="nm">Search the universe</div><div class="a" id="fx" style="flex:none;min-width:0;padding:8px 14px;margin-left:auto">Close</div></div><div class="srch"><input id="fq" type="search" placeholder="App, feature or description…" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div id="fr"></div>';
+  m.classList.add('open');$('fx').onclick=closeFind;
+  function draw(){const q=$('fq').value,{tk,res}=runFind(q);let n=0;
+    $('fr').innerHTML=(q.trim()?'<div class="m" style="font-size:12px;color:var(--dim);margin:2px 2px 4px">'+res.length+' of '+bodies.filter(b=>!b.part).length+' apps match. Tap one to fly there and smash it.</div>':'<div class="m" style="font-size:12px;color:var(--dim);margin:2px 2px 4px">All '+res.length+' apps. Type to narrow the list by name, feature or description. Tap one to fly there and smash it.</div>')+
+      (res.length?res.map((r,i)=>{const b=r.x.b,st=b.found?'<span class="st ok">✓ found</span>':b.locked?'<span class="st">🔒 inside '+esc(b.parent.a.label)+'</span>':'<span class="st">to find</span>';
+        const fts=(q.trim()?r.parts:[]).slice(0,3).map(pi=>{const p=r.x.L[pi];return '<div class="ft" data-a="'+i+'" data-p="'+pi+'">'+esc(p.e)+' <b>'+hl(p.n,tk)+'</b> · '+hl(p.s,tk)+'</div>'}).join('');
+        return '<div class="sr" data-a="'+i+'"><div class="h"><div class="ic">'+icon(b)+'</div><div><div class="n">'+hl(b.a.label,tk)+'</div><div class="m">'+esc(b.a.meta)+'</div></div>'+st+'</div>'+fts+'</div>'}).join(''):'<div class="ds" style="margin:14px 2px">Nothing matches that. Try a shorter word, like "fuel", "flag" or "retire".</div>');
+    $('fr').onclick=e=>{const f=e.target.closest('.ft'),s=e.target.closest('.sr');if(!s)return;const r=res[+s.dataset.a];if(!r)return;if(f)findAct(r.x.b,r.x.L[+f.dataset.p]);else findAct(r.x.b)}}
+  $('fq').oninput=draw;draw();setTimeout(()=>{try{$('fq').focus()}catch(e){}},60)}
 function showCollection(){modalOpen=true;const m=$('modal'),c=$('card');
   const apps=bodies.filter(b=>!b.part).sort((a,b)=>APPS.indexOf(a.a)-APPS.indexOf(b.a));
   const got=Object.keys(found).filter(k=>k.includes('/'));
