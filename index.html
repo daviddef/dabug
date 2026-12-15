@@ -504,16 +504,16 @@ const fxs=[];let nextFx=7,boost=0,stormT=0,stormHit=0,stormMax=0;
 let SIGHT={};try{SIGHT=JSON.parse(localStorage.getItem('dabug-sight')||'{}')}catch(e){}
 const saveSight=()=>{try{localStorage.setItem('dabug-sight',JSON.stringify(SIGHT))}catch(e){}};
 const CAMEOS=[
- {id:'starman',e:'🚗',n:'Starman',q:'"Don\'t panic." A mannequin, a cherry-red roadster, and no destination.'},
+ {id:'starman',l:1,e:'🚗',n:'Starman',q:'"Don\'t panic." A mannequin, a cherry-red roadster, and no destination.'},
  {id:'piano',e:'🕶️🎹',n:'The piano man',q:'Sequins, big glasses, a convertible with a piano. "I\'m still standing." In microgravity.'},
- {id:'cow',e:'🐄',n:'The cow',q:'Hey diddle diddle, the cow jumped over the... wait, where did the Moon go?'},
- {id:'santa',e:'🎅🛷',n:'Santa',q:'Ho ho ho! Delivering apps, one orbit at a time.'},
+ {id:'cow',l:1,e:'🐄',n:'The cow',q:'Hey diddle diddle, the cow jumped over the... wait, where did the Moon go?'},
+ {id:'santa',l:1,e:'🎅🛷',n:'Santa',q:'Ho ho ho! Delivering apps, one orbit at a time.'},
  {id:'ducks',e:'🦆🦆🦆',n:'Rubber duck armada',q:'Quack. Quack. Quack. They know something.'},
  {id:'ufo',e:'🛸',n:'A very polite UFO',q:'"Take me to your leader." The bug points at the sun.'},
  {id:'astro',e:'🧑‍🚀',n:'A floating astronaut',q:'"Houston, we have a bug." "Yes. We can see it. It is waving."'},
  {id:'whale',e:'🐋',n:'A space whale',q:'Vast, calm, and unbothered by your app collection.'},
  {id:'pizza',e:'🍕',n:'Pizza delivery',q:'Fresh from the Kneady oven. Free shipping, no atmosphere.'},
- {id:'goat',e:'🐐',n:'The counting goat',q:'One more visitor counted. Baaa-rilliant.'},
+ {id:'goat',l:1,e:'🐐',n:'The counting goat',q:'One more visitor counted. Baaa-rilliant.'},
  {id:'dino',e:'🦖',n:'A dinosaur',q:'Extinction event avoided. Please do not tell the asteroids.'},
  {id:'pigeon',e:'🕊️',n:'A lost pigeon',q:'Looking for its hole. Try Pigeonhole.'}];
 const NEB=[{x:-300,y:-200,r:420,c:'#7c3aed',s:1,p:0},{x:350,y:-260,r:380,c:'#0ea5e9',s:1.3,p:2},{x:-150,y:380,r:460,c:'#10b981',s:.8,p:4},{x:420,y:300,r:360,c:'#ec4899',s:1.1,p:1}];
@@ -569,7 +569,7 @@ function drawFx(t){const z=cam.zoom;
       ctx.save();ctx.translate(p.x,p.y);for(let k=0;k<3;k++){ctx.save();ctx.rotate(t*.0007*(k%2?-1:1)*(1+k*.3)+k*1.7);ctx.scale(1,.38);ctx.beginPath();ctx.arc(0,0,R*(1.05+k*.32),0,Math.PI*1.35);ctx.strokeStyle=['#ffb36aaa','#ff7bb588','#8be0ff66'][k];ctx.lineWidth=(4-k)*z;ctx.lineCap='round';ctx.stroke();ctx.restore()}
       ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,R*.62,0,7);ctx.fill();ctx.strokeStyle='#e9d5ffcc';ctx.lineWidth=2*z;ctx.stroke();ctx.restore()}
     else if(e.k==='nova'){const pr=1-e.life/3,s=w2s(0,0),R1=pr*CLS[e.c].R*1.9*z,R2=pr*CLS[e.c].R*1.3*z;ctx.save();ctx.strokeStyle='rgba(255,255,255,'+Math.max(0,.9*(1-pr))+')';ctx.lineWidth=10*z*(1-pr)+2;ctx.beginPath();ctx.arc(s.x,s.y,R1,0,7);ctx.stroke();ctx.strokeStyle=CLS[e.c].c;ctx.globalAlpha=Math.max(0,1-pr);ctx.lineWidth=6*z*(1-pr)+1;ctx.beginPath();ctx.arc(s.x,s.y,R2,0,7);ctx.stroke();ctx.restore();const fa=Math.max(0,.75*(1-pr*5));if(fa>0){ctx.fillStyle='rgba(255,255,255,'+fa+')';ctx.fillRect(-20,-20,VW+40,VH+40)}}
-    else if(e.k==='cameo'){ctx.save();ctx.translate(p.x,p.y+Math.sin(t*.004+e.ph)*4*z);ctx.rotate(Math.sin(t*.003+e.ph)*.12);ctx.font=`${Math.round(e.r*2*z)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#ffd35a';ctx.shadowBlur=14;ctx.fillText(e.c.e,0,0);ctx.restore();
+    else if(e.k==='cameo'){ctx.save();ctx.translate(p.x,p.y+Math.sin(t*.004+e.ph)*4*z);ctx.rotate(Math.sin(t*.003+e.ph)*.12);if(e.c.l&&e.vx>0)ctx.scale(-1,1);ctx.font=`${Math.round(e.r*2*z)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#ffd35a';ctx.shadowBlur=14;ctx.fillText(e.c.e,0,0);ctx.restore();
       ctx.font='700 10px -apple-system,sans-serif';ctx.textAlign='center';ctx.fillStyle='#e8fff0cc';ctx.fillText(e.c.n,p.x,p.y+e.r*z+14)}})}
 
 
@@ -616,7 +616,7 @@ if(matchMedia('(pointer:coarse)').matches)$('joy').classList.add('show');
 window.__g={chkVersion:()=>window.__chk&&window.__chk(),zoomBy,cam,tap,expanded:()=>expanded,hid,kidsOf,expand,fxs,spawnFx,swallow,NOVA,checkNova,tapFx,SIGHT,boost:()=>boost,storm:()=>[stormT,stormHit],free:()=>flying,keys,joy,w2s,bodies,player,startSmash,B,specFor,generic,update,found,famQ};
 
 /* update notice: poll /version.json and offer a discreet refresh when a newer build is live */
-(function(){const BUILD='af02b10ac2';if(BUILD.indexOf('/*')===0)return;
+(function(){const BUILD='b87ffb3da4';if(BUILD.indexOf('/*')===0)return;
 const bar=document.createElement('div');bar.id='upd';bar.innerHTML='<span>✨ New version available</span><button id="updGo">Update</button><button id="updX" aria-label="Dismiss">×</button>';document.body.appendChild(bar);
 let latest='',dismissed='';
 async function chk(){try{const r=await fetch('/version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==BUILD){latest=j.v;if(dismissed!==j.v)bar.classList.add('on')}}catch(e){}}
