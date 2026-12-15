@@ -28,6 +28,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .btns{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 58px);display:flex;flex-direction:column;gap:8px}
 .btn{width:44px;height:44px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--txt);font-size:20px;display:grid;place-items:center;cursor:pointer}
 .btn:active{transform:scale(.94)}
+#upd{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 58px);transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid #8be36b88;border-radius:22px;padding:6px 8px 6px 14px;font-size:12px;font-weight:700;z-index:45;transition:.35s;box-shadow:0 4px 18px #0008;white-space:nowrap}
+#upd.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#upd button{font:inherit;border:0;border-radius:16px;cursor:pointer}
+#updGo{background:#8be36b;color:#06140d;padding:6px 12px}
+#updX{background:transparent;color:var(--dim);font-size:16px;padding:2px 8px}
 .zoomc{position:fixed;left:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:6}
 .zoomc .btn{font-size:26px;font-weight:700;line-height:1;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .btn.on{background:#8be36b33;border-color:#8be36b}
@@ -608,7 +613,18 @@ if(matchMedia('(pointer:coarse)').matches)$('joy').classList.add('show');
 (function(){const j=$('joy'),k=$('knob');let id=null;function set(e){const r=j.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),M=36;if(m>M){dx*=M/m;dy*=M/m}k.style.left=36+dx+'px';k.style.top=36+dy+'px';joy.x=dx/M;joy.y=dy/M}
  function end(){id=null;joy.x=joy.y=0;k.style.left='36px';k.style.top='36px'}
  j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);set(e);e.preventDefault()});j.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});j.addEventListener('pointerup',end);j.addEventListener('pointercancel',end)})();
-window.__g={zoomBy,cam,tap,expanded:()=>expanded,hid,kidsOf,expand,fxs,spawnFx,swallow,NOVA,checkNova,tapFx,SIGHT,boost:()=>boost,storm:()=>[stormT,stormHit],free:()=>flying,keys,joy,w2s,bodies,player,startSmash,B,specFor,generic,update,found,famQ};
+window.__g={chkVersion:()=>window.__chk&&window.__chk(),zoomBy,cam,tap,expanded:()=>expanded,hid,kidsOf,expand,fxs,spawnFx,swallow,NOVA,checkNova,tapFx,SIGHT,boost:()=>boost,storm:()=>[stormT,stormHit],free:()=>flying,keys,joy,w2s,bodies,player,startSmash,B,specFor,generic,update,found,famQ};
+
+/* update notice: poll /version.json and offer a discreet refresh when a newer build is live */
+(function(){const BUILD='af02b10ac2';if(BUILD.indexOf('/*')===0)return;
+const bar=document.createElement('div');bar.id='upd';bar.innerHTML='<span>✨ New version available</span><button id="updGo">Update</button><button id="updX" aria-label="Dismiss">×</button>';document.body.appendChild(bar);
+let latest='',dismissed='';
+async function chk(){try{const r=await fetch('/version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==BUILD){latest=j.v;if(dismissed!==j.v)bar.classList.add('on')}}catch(e){}}
+window.__chk=chk;
+bar.querySelector('#updGo').onclick=async()=>{bar.querySelector('#updGo').textContent='Updating…';try{await fetch(location.pathname,{cache:'reload'})}catch(e){}location.reload()};
+bar.querySelector('#updX').onclick=()=>{dismissed=latest;bar.classList.remove('on')};
+setTimeout(chk,15000);setInterval(chk,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
+})();
 </script>
 </body>
 </html>
