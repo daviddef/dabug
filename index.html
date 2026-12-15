@@ -35,6 +35,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ttl{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 60px);font-size:10px;letter-spacing:.14em;color:var(--gold);font-weight:800;pointer-events:none}
 #chip{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;backdrop-filter:blur(14px);z-index:25;max-height:82vh;overflow-y:auto;transform:translateY(130%);transition:transform .22s ease;touch-action:pan-y}
 #chip.open{transform:none}
+#chip .ds{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#chip{max-height:46vh}
+@media(min-width:700px){#chip{left:auto;right:76px;margin:0;width:min(380px,calc(100% - 160px))}}
+#chip.min{padding:6px 34px 6px 12px;max-height:none;opacity:.92}
+#chip.min>*:not(.nm):not(.x){display:none}
+#chip.min .nm{font-size:13px!important}
 #chip .x{position:absolute;right:10px;top:8px;font-size:16px;color:var(--dim);cursor:pointer;padding:4px}
 #chip .qo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 #chip .opt{margin:0;padding:9px 10px;font-size:13px}
@@ -214,6 +220,7 @@ function update(dt){
     b.pos={x:b.orb.x+b.disp.x,y:b.orb.y+b.disp.y}});
   // free flight (arrows / WASD / joystick)
   {let ix=(keys.ArrowRight||keys.d||keys.D?1:0)-(keys.ArrowLeft||keys.a||keys.A?1:0)+joy.x,iy=(keys.ArrowDown||keys.s||keys.S?1:0)-(keys.ArrowUp||keys.w||keys.W?1:0)+joy.y;const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il}
+   if(il>.08||drag)minChip();
    if(il>.08&&!modalOpen&&!lunge&&!drag){if(!flying){flying=true;player.fly=null;autoBash=null;cam.free=false;player.fv={x:0,y:0};toast('🕹️ Free flight! Fly into a world to smash it. Space = back to orbit.');$('bFly').classList.add('on')}
      player.fv.x+=ix*760*dt;player.fv.y+=iy*760*dt}
    if(flying&&!lunge&&!drag){const dmp=Math.exp(-2.4*dt);player.fv.x*=dmp;player.fv.y*=dmp;const sp=Math.hypot(player.fv.x,player.fv.y);if(sp>340){player.fv.x*=340/sp;player.fv.y*=340/sp}
@@ -325,7 +332,7 @@ $('bNear').onclick=()=>{if(!playing||modalOpen)return;const c=bodies.filter(b=>!
 /* ───────── ui ───────── */
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),2900)}
 function hud(){const n=nFound();$('fnd').textContent=nApps()+'/'+APPS.length;$('prt').textContent=nParts()+'/'+TOTAL_PARTS;let ti='LARVA';TITLES.forEach(x=>{if(n>=x[0])ti=x[1]});$('ttl').textContent=ti+'  ·  ⚡'+player.coins}
-function extra(b){const x=b.a.x||{};const th=(x.t||[]).map(k=>THUMBS[k]?`<img src="${THUMBS[k]}" alt="" style="height:120px;border-radius:10px;border:1px solid var(--line);flex:none">`:'').join('');const web=x.u,lnk=web||b.a.href;const isApp=/apps\.apple\.com/.test(lnk||'');
+function extra(b){const x=b.a.x||{};const th=(x.t||[]).map(k=>THUMBS[k]?`<img src="${THUMBS[k]}" alt="" style="height:84px;border-radius:10px;border:1px solid var(--line);flex:none">`:'').join('');const web=x.u,lnk=web||b.a.href;const isApp=/apps\.apple\.com/.test(lnk||'');
   return {long:x.l||b.a.desc,thumbs:th?`<div style="display:flex;gap:8px;overflow-x:auto;margin:8px 0">${th}</div>`:'',link:lnk?`<a class="a gold" style="display:block;margin-top:8px" href="${lnk}" target="_blank" rel="noopener">${web?'Open this section ↗':isApp?'View on the App Store ↗':'Open '+b.a.meta.replace('Part of ','')+' ↗'}</a>`:''}}
 function icon(b){return b.a.icon?`<img src="${b.a.icon}" alt="">`:(b.a.emo||'✦')}
 function endFree(){if(flying){flying=false;$('bFly').classList.remove('on')}}
@@ -441,8 +448,9 @@ function specFor(b,last){const L=(b.part&&B[b.appBody.a.label+'/'+b.a.label])||B
 /* ───────── smash flow ───────── */
 function startLunge(b){if(lunge||modalOpen||b.found||b.locked)return;say(pick(['Wheee!','Geronimo!','Smashing time!','Incoming!','Bonk incoming!']),1.4);closeSheet();drag=false;lunge=b;b.t=0;lunge.t=0}
 let chipT=null;
-function closeChip(){$('chip').classList.remove('open');clearTimeout(chipT)}
-function showChip(html,ms,after){const c=$('chip');c.innerHTML=html+'<div class="x" id="cx">✕</div>';c.classList.add('open');$('cx').onclick=closeChip;clearTimeout(chipT);chipT=setTimeout(closeChip,ms);if(after)after(c)}
+function closeChip(){const c=$('chip');c.classList.remove('open','min');clearTimeout(chipT)}
+function minChip(){const c=$('chip');if(c.classList.contains('open')&&!c.classList.contains('min')){c.classList.add('min');clearTimeout(chipT);chipT=setTimeout(closeChip,2500)}}
+function showChip(html,ms,after){const c=$('chip');c.classList.remove('min');c.innerHTML=html+'<div class="x" id="cx">✕</div>';c.classList.add('open');$('cx').onclick=closeChip;clearTimeout(chipT);chipT=setTimeout(closeChip,ms);if(after)after(c)}
 function recoil(b,s){bodies.forEach(o=>{if(o===b||o.found)return;const dx=o.pos.x-b.pos.x,dy=o.pos.y-b.pos.y,d=Math.hypot(dx,dy);if(d<170&&d>1){const f=s/(d/40+.6);o.vel.x+=dx/d*f;o.vel.y+=dy/d*f}})}
 function impact(b){
   burst(b.pos.x,b.pos.y,b.color,16+b.tier*6,120);shake=Math.min(26,7+b.tier*5);recoil(b,260+b.tier*80);
