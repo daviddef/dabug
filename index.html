@@ -116,10 +116,10 @@ mark{background:#ffd35a55;color:inherit;border-radius:3px;padding:0 1px}
   <div class="btn" id="bCol" title="Collection">📒</div>
   <div class="btn" id="bNear" title="Fly to nearest">🧭</div>
   <div class="btn" id="bFly" title="Fly the bug yourself: arrows or WASD, or the joystick. Space returns to orbit.">🕹️</div>
-  <div class="btn" id="bHome" title="Recentre">⌖</div>
+  <div class="btn" id="bHome" title="Reset the view: zoom and centre">⌖</div>
 </div>
 <div id="joy"><div id="knob"></div></div>
-<nav class="foot"><a href="map.html">Plain list of apps</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:me@dabug.org">Contact</a></nav>
+<nav class="foot"><a href="map.html">Plain list of apps</a> · <a href="privacy.html">Privacy</a> · <a href="#" id="fr">Reset game</a> · <a href="mailto:me@dabug.org">Contact</a></nav>
 <div class="hint" id="hint">Drag the bug to pull apps in · tap an app to fly there · 🕹️ or arrow keys to fly · 🔎 to search</div>
 <div id="toasts"></div>
 <div id="chip"></div>
@@ -326,7 +326,8 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{cam.zoom=Math.max(.3,Math.min(2.6,cam.zoom*(e.deltaY<0?1.1:.9)));cam.free=true},{passive:true});
 function tap(x,y){const w=s2w(x,y);let best=null,bd=1e9;bodies.forEach(b=>{if(b.found&&b.part||b.parent&&b.parent.found&&b.locked)return;const d=dist(w,b.pos)*cam.zoom;if(d<b.r*cam.zoom+22&&d<bd){bd=d;best=b}});if(best){const n=Date.now();if(lastTap.b===best&&n-lastTap.t<420){lastTap={b:null,t:0};closeSheet();cam.free=false;flyTo(best.locked?best.parent:best,!best.found);if(best.locked)toast('🔒 Smash '+best.parent.a.label+' first')}else{lastTap={b:best,t:n};openSheet(best)}}else lastTap={b:null,t:0}}
 let lastTap={b:null,t:0},autoBash=null;
-$('bHome').onclick=()=>{cam.free=false;cam.zoom=Math.max(.5,Math.min(1.3,Math.min(VW,VH)/520))};
+$('bHome').onclick=()=>{cam.free=false;cam.zoom=Math.max(.5,Math.min(1.3,Math.min(VW,VH)/520));toast('⌖ View reset')};
+function resetBoard(){if(!confirm('Reset the board? This forgets every app and part you have found and starts again.'))return;try{localStorage.removeItem('dabug-grav2')}catch(e){}location.reload()}
 $('bNear').onclick=()=>{if(!playing||modalOpen)return;const c=bodies.filter(b=>!b.found&&!b.locked).sort((a,b)=>dist(a.pos,player.pos)-dist(b.pos,player.pos))[0];if(c){cam.free=false;flyTo(c,true);toast('🧭 Heading for '+c.a.label)}else toast('Nothing left to find!')};
 
 /* ───────── ui ───────── */
@@ -385,8 +386,8 @@ function showFind(){modalOpen=true;const m=$('modal'),c=$('card');
 function showCollection(){modalOpen=true;const m=$('modal'),c=$('card');
   const apps=bodies.filter(b=>!b.part).sort((a,b)=>APPS.indexOf(a.a)-APPS.indexOf(b.a));
   const got=Object.keys(found).filter(k=>k.includes('/'));
-  c.innerHTML=`<div class="top"><div class="nm">Collection · ${nApps()}/${APPS.length} apps · ${nParts()}/${TOTAL_PARTS} parts</div><div class="a" id="cl" style="flex:none;min-width:0;padding:8px 14px;margin-left:auto">Close</div></div><div class="col">${apps.map(b=>{const tp=PL(b.a.label).length,gp=got.filter(k=>k.startsWith(b.a.label+'/')).length;return b.found?`<a class="ci" href="${b.a.href}" target="_blank" rel="noopener"><div class="ic">${icon(b)}</div>${b.a.label}${tp?`<br>${gp}/${tp}`:''}</a>`:`<div class="ci lk"><div class="ic">❓</div>${CLS[b.cls].n}</div>`}).join('')}</div>${got.length?'<div class="nm" style="font-size:14px;margin:12px 0 4px">Parts collected</div>'+got.map(k=>{const [a,p]=k.split('/'),x=PL(a).find(z=>z[1]===p);return x?`<div class="ds" style="margin:6px 0"><b>${x[0]} ${p}</b> <span style="color:var(--dim)">· ${a}</span><br>${(x[3]&&x[3].l)||x[2]}${x[3]&&x[3].u?` <a href="${x[3].u}" target="_blank" rel="noopener" style="color:var(--gold)">Open this section ↗</a>`:''}</div>`:''}).join(''):''}`;
-  m.classList.add('open');$('cl').onclick=()=>{m.classList.remove('open');modalOpen=false}}
+  c.innerHTML=`<div class="top"><div class="nm">Collection · ${nApps()}/${APPS.length} apps · ${nParts()}/${TOTAL_PARTS} parts</div><div class="a" id="cl" style="flex:none;min-width:0;padding:8px 14px;margin-left:auto">Close</div></div><div class="col">${apps.map(b=>{const tp=PL(b.a.label).length,gp=got.filter(k=>k.startsWith(b.a.label+'/')).length;return b.found?`<a class="ci" href="${b.a.href}" target="_blank" rel="noopener"><div class="ic">${icon(b)}</div>${b.a.label}${tp?`<br>${gp}/${tp}`:''}</a>`:`<div class="ci lk"><div class="ic">❓</div>${CLS[b.cls].n}</div>`}).join('')}</div><div style="margin:12px 0 2px"><div class="a" id="rs" style="display:inline-block;min-width:0;padding:8px 14px">↺ Reset the board</div><span class="mt" style="margin-left:8px">starts the whole game again</span></div>${got.length?'<div class="nm" style="font-size:14px;margin:12px 0 4px">Parts collected</div>'+got.map(k=>{const [a,p]=k.split('/'),x=PL(a).find(z=>z[1]===p);return x?`<div class="ds" style="margin:6px 0"><b>${x[0]} ${p}</b> <span style="color:var(--dim)">· ${a}</span><br>${(x[3]&&x[3].l)||x[2]}${x[3]&&x[3].u?` <a href="${x[3].u}" target="_blank" rel="noopener" style="color:var(--gold)">Open this section ↗</a>`:''}</div>`:''}).join(''):''}`;
+  m.classList.add('open');$('rs').onclick=resetBoard;$('cl').onclick=()=>{m.classList.remove('open');modalOpen=false}}
 
 /* ───────── challenges ───────── */
 const FLAGS=[['🇦🇺','Australia'],['🇯🇵','Japan'],['🇧🇷','Brazil'],['🇨🇦','Canada'],['🇮🇹','Italy'],['🇭🇷','Croatia'],['🇵🇱','Poland'],['🇿🇦','South Africa'],['🇺🇾','Uruguay'],['🇳🇿','New Zealand'],['🇨🇭','Switzerland'],['🇸🇪','Sweden'],['🇮🇪','Ireland'],['🇲🇿','Mozambique'],['🇬🇷','Greece'],['🇹🇭','Thailand'],['🇰🇪','Kenya'],['🇨🇱','Chile'],['🇳🇴','Norway'],['🇦🇷','Argentina'],['🇩🇪','Germany'],['🇫🇷','France']];
@@ -481,6 +482,7 @@ bodies.filter(b=>b.locked).forEach(b=>{b.orb={x:b.parent.orb.x+b.moonR*Math.cos(
 requestAnimationFrame(frame);hud();
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA)$/.test((e.target&&e.target.tagName)||''))return;if(e.key===' '||e.code==='Space'){if(flying){endFree();e.preventDefault()}return}if(/^Arrow/.test(e.key)){e.preventDefault();keys[e.key]=1}else if(e.key.length===1&&'wasdWASD'.includes(e.key))keys[e.key]=1});
 addEventListener('keyup',e=>{delete keys[e.key]});addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+$('fr').onclick=e=>{e.preventDefault();resetBoard()};
 $('bFly').onclick=()=>{const j=$('joy');if(flying&&!j.classList.contains('show')){j.classList.add('show');return}if(j.classList.contains('show')){j.classList.remove('show');endFree();joy.x=joy.y=0}else{j.classList.add('show');toast('🕹️ Drag the pad to fly. Fly into a world to smash it.')}};
 if(matchMedia('(pointer:coarse)').matches)$('joy').classList.add('show');
 (function(){const j=$('joy'),k=$('knob');let id=null;function set(e){const r=j.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),M=36;if(m>M){dx*=M/m;dy*=M/m}k.style.left=36+dx+'px';k.style.top=36+dy+'px';joy.x=dx/M;joy.y=dy/M}
