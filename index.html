@@ -588,6 +588,9 @@ function stepRockets(dt){for(let i=rockets.length-1;i>=0;i--){const r=rockets[i]
   let hitIt=false;
   for(let j=fxs.length-1;j>=0&&!hitIt;j--){const e=fxs[j];if(!(e.k==='rock'||e.k==='comet'||e.k==='shoot'||e.k==='cameo'||e.k==='ufo'))continue;if(Math.hypot(e.x-r.x,e.y-r.y)<e.r+10){hitIt=true;burst(r.x,r.y,'#ffb15a',14,130);if(e.k==='cameo'){shatterCameo(e);fxs.splice(j,1)}else{const gone=hitFx(e);fxBreak(e,gone);if(gone)fxs.splice(j,1)}}}
   if(!hitIt)for(const b of bodies){if(b.found||b.abd||hid(b))continue;if(dist(r,b.pos)<b.r+8){hitIt=true;burst(r.x,r.y,'#ffb15a',16,150);if(b.locked)toast('🔒 Smash '+b.parent.a.label+' first to free it');else if(b!==lunge)impact(b);break}}
+  if(!hitIt){const H=fxs.find(e=>e.k==='hole');if(H&&Math.hypot(H.x-r.x,H.y-r.y)<H.r*.75){hitIt=true;burst(r.x,r.y,'#a78bfa',16,110);sfx('whoosh');if(Math.random()<.6)say(pick(['Do not feed the black hole.','Gone. Forever.','Rocket-shaped snack.']),1.6)}}
+  if(!hitIt&&Math.hypot(r.x,r.y)<38){hitIt=true;burst(r.x,r.y,'#d9ff9f',26,170);sfx('hit');shake=Math.max(shake,6);say(pick(['Hey! Not the sun!','Sun: 1. Rocket: 0.','That was warm.']),1.6)}
+  if(!hitIt)for(const b of bodies){if(!b.found||hid(b)||(b.part&&!b.hasKids))continue;const cr=Math.max(9/cam.zoom,Math.max(7,b.r*.75))+8;if(dist(r,b.pos)<cr){hitIt=true;burst(r.x,r.y,'#ffb15a',14,140);bitsAt(b.pos.x,b.pos.y,[b.a.emo||'✦','✨'],3,100,r.vx,r.vy,15);sfx('hit');b.vel.x+=r.vx*.22;b.vel.y+=r.vy*.22;const ks=kidsOf(b);if(ks.length&&!expanded.has(b)){expand(b);toast('➕ '+b.a.label+': '+ks.length+' left to find');say('Knock knock!',1.2)}else say(pick(['Ow! Already debugged.','Rude!','You hit a finished app.','Ding!']),1.4);break}}
   if(hitIt||r.life<=0||Math.hypot(r.x,r.y)>2600){if(!hitIt&&r.life>0)burst(r.x,r.y,'#ffb15a',6,70);rockets.splice(i,1)}}}
 function drawRockets(){rockets.forEach(r=>{const p=w2s(r.x,r.y),z=cam.zoom;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(r.vy,r.vx)+Math.PI/4);ctx.font=`${Math.round(24*Math.max(.7,z))}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#ff9f43';ctx.shadowBlur=12;ctx.fillText('🚀',0,0);ctx.restore()})}
 let chipTxt='';
@@ -710,7 +713,7 @@ if(matchMedia('(pointer:coarse)').matches)$('joy').classList.add('show');
 window.__g={nudgeAim,setAim,aimMode:()=>aimMode,aimBearing:()=>Math.round(bearing(aimA)),findLock,aimLock:()=>aimLock,fxBreak,bitsAt,bits,shatterCameo,fireRocket,rockets,aimDir,chkVersion:()=>window.__chk&&window.__chk(),zoomBy,cam,tap,expanded:()=>expanded,hid,kidsOf,expand,fxs,spawnFx,swallow,NOVA,checkNova,tapFx,SIGHT,boost:()=>boost,storm:()=>[stormT,stormHit],free:()=>flying,keys,joy,w2s,bodies,player,startSmash,B,specFor,generic,update,found,famQ};
 
 /* update notice: poll /version.json and offer a discreet refresh when a newer build is live */
-(function(){const BUILD='39a602655e';if(BUILD.indexOf('/*')===0)return;
+(function(){const BUILD='d15f08ddb7';if(BUILD.indexOf('/*')===0)return;
 const bar=document.createElement('div');bar.id='upd';bar.innerHTML='<span>✨ New version available</span><button id="updGo">Update</button><button id="updX" aria-label="Dismiss">×</button>';document.body.appendChild(bar);
 let latest='',dismissed='';
 async function chk(){try{const r=await fetch('/version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==BUILD){latest=j.v;if(dismissed!==j.v)bar.classList.add('on')}}catch(e){}}
